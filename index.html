@@ -5,93 +5,95 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Ton espace</title>
+<title>Page</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#f2f5f7;color:#263642;font:16px system-ui,sans-serif}main{width:min(100%,460px);background:white;border:1px solid #d8e0e6;border-radius:18px;padding:25px}h1{font-size:1.65rem;margin:0 0 12px}p{line-height:1.5}label{display:block;margin:16px 0 8px;font-weight:600}input,textarea,button{font:inherit}input,textarea{width:100%;border:1px solid #a8b5bf;border-radius:10px;padding:12px}textarea{min-height:190px;resize:vertical}button{width:100%;padding:13px;border:0;border-radius:10px;cursor:pointer;margin-top:12px;background:#235b70;color:white;font-weight:600}.exit{background:#e5ebef;color:#263642}.small{font-size:.85rem;color:#475865}.error{color:#a12626}[hidden]{display:none!important}:focus-visible{outline:3px solid #5798bd;outline-offset:3px}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#f4f5f6;color:#263642;font:16px system-ui,sans-serif}
+main{width:min(100%,440px)}
+input,textarea,button{font:inherit}
+input,textarea{width:100%;border:1px solid #a8b5bf;border-radius:10px;padding:14px;background:white;color:inherit}
+input{text-align:center;font-size:1.7rem;letter-spacing:.4em;text-transform:uppercase}
+textarea{min-height:220px;resize:vertical}
+button{width:100%;padding:13px;margin-top:12px;border:0;border-radius:10px;background:#235b70;color:white;cursor:pointer}
+.actions{display:flex;gap:10px;align-items:center;margin-top:12px}.actions input{flex:1;min-width:0;font-size:1rem;letter-spacing:normal;text-transform:none}.actions button{width:auto;margin:0}
+[hidden]{display:none!important}:focus-visible{outline:3px solid #5798bd;outline-offset:3px}
 </style>
 </head>
 <body>
 <main>
-<section id="entry">
-<h1>Ton espace</h1>
-<p>Entre ton code à 4 chiffres.</p>
-<form id="codeForm" autocomplete="off">
-<label for="pin">Code</label>
-<input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off">
-<button>Continuer</button>
+<form id="entry" autocomplete="off">
+<input id="pin" aria-label="Code de quatre lettres" type="password" maxlength="4" pattern="[A-Za-z]{4}" required autocomplete="off" autocapitalize="characters" spellcheck="false">
 </form>
-</section>
-<section id="compose" hidden>
-<h1>Tu peux écrire ici</h1>
-<p>Écris ce que tu souhaites nous dire. Ton nom est facultatif.</p>
-<form id="messageForm" autocomplete="off">
-<label for="message">Ton message</label>
-<textarea id="message" maxlength="8000" required autocomplete="off" spellcheck="false"></textarea>
-<button id="send">Envoyer</button>
+<form id="compose" hidden autocomplete="off">
+<textarea id="message" aria-label="Message" maxlength="8000" required autocomplete="off" spellcheck="false"></textarea>
+<div class="actions">
+<input id="special" aria-label="Code spécial" placeholder="Code spécial" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required autocomplete="off">
+<button id="send" type="submit">Envoyer</button>
+</div>
 </form>
-<p class="small">Ce formulaire n’est pas un service d’urgence. En cas de danger immédiat, contacte les secours ou un adulte de confiance si tu peux le faire en sécurité.</p>
-</section>
 <p id="status" role="status" hidden></p>
-<p id="error" class="error" role="alert" hidden></p>
-<button id="exit" class="exit" type="button">Quitter rapidement</button>
-<p class="small">La sortie n’efface pas l’historique du navigateur.</p>
 </main>
 <script>
+// Remplacer ABCD par les mêmes quatre lettres que la propriété PIN chez Google.
+const ACCESS_CODE = "ABCD";
 const ENDPOINT = "https://script.google.com/macros/s/AKfycbxjqckxKBOs2fq5V86JPANqPANVZokuCE_NUpoV9vRvnQeH--j4ZLCNeJMro4tcDEc/exec";
 const el = id => document.getElementById(id);
 let code = "";
 let sending = false;
 function resetPage(){
   code = "";
-  el("codeForm").reset();
-  el("messageForm").reset();
+  el("entry").reset();
+  el("compose").reset();
   el("entry").hidden = false;
   el("compose").hidden = true;
-  el("error").hidden = true;
   el("status").hidden = true;
+  el("status").textContent = "";
 }
-el("codeForm").addEventListener("submit", e => {
-  e.preventDefault();
-  code = el("pin").value;
+function enterCode(){
+  const value = el("pin").value.toUpperCase();
+  if(value.length !== 4) return;
+  if(value !== ACCESS_CODE.toUpperCase()){
+    el("pin").value = "";
+    return;
+  }
+  code = value;
   el("pin").value = "";
   el("entry").hidden = true;
   el("compose").hidden = false;
   el("message").focus();
-});
-el("messageForm").addEventListener("submit", async e => {
+}
+el("pin").addEventListener("input", enterCode);
+el("entry").addEventListener("submit", e => {e.preventDefault();enterCode();});
+el("compose").addEventListener("submit", async e => {
   e.preventDefault();
   if(sending) return;
   const message = el("message").value.trim();
   if(!message) return;
+  const special = el("special").value;
   sending = true;
   el("message").value = "";
   el("compose").hidden = true;
-  el("error").hidden = true;
-  el("status").textContent = "Envoi en cours…";
+  el("status").textContent = "…";
   el("status").hidden = false;
   try {
     const response = await fetch(ENDPOINT, {
-      method:"POST",
-      body:new URLSearchParams({pin:code,message}),
-      redirect:"follow",
-      referrerPolicy:"no-referrer",
-      keepalive:true
+      method:"POST",body:new URLSearchParams({pin:code,message,special}),
+      redirect:"follow",referrerPolicy:"no-referrer",keepalive:true
     });
     const result = await response.json();
-    if(!response.ok || result.ok !== true) throw new Error("refused");
-    code = "";
+    if(!response.ok || result.ok !== true) throw new Error("Envoi non confirmé");
+    resetPage();
     location.replace("about:blank");
   } catch (_) {
     el("status").hidden = true;
     el("compose").hidden = false;
     el("message").value = message;
-    el("error").textContent = "L’envoi n’a pas pu être confirmé. Vérifie le code ou la connexion avant de réessayer. Le code peut aussi être changé en revenant à l’entrée.";
-    el("error").hidden = false;
-  } finally { sending = false; }
+    el("special").value = special;
+    alert("Envoi non confirmé.");
+  } finally {sending = false;}
 });
-el("exit").addEventListener("click", () => { resetPage(); location.replace("about:blank"); });
 window.addEventListener("pagehide", resetPage);
-window.addEventListener("pageshow", e => { if(e.persisted) resetPage(); });
+window.addEventListener("pageshow", e => {if(e.persisted) resetPage();});
 </script>
 </body>
 </html>
