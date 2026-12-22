@@ -22,7 +22,7 @@ button{width:100%;padding:13px;margin-top:12px;border:0;border-radius:10px;backg
 <body>
 <main>
 <form id="entry" autocomplete="off">
-<input id="pin" aria-label="Code de quatre lettres" type="password" maxlength="4" pattern="[A-Za-z]{4}" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+<input id="pin" aria-label="Code de quatre chiffres" type="password" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" required autocomplete="off" spellcheck="false">
 </form>
 <form id="compose" hidden autocomplete="off">
 <textarea id="message" aria-label="Message" maxlength="8000" required autocomplete="off" spellcheck="false"></textarea>
@@ -34,8 +34,8 @@ button{width:100%;padding:13px;margin-top:12px;border:0;border-radius:10px;backg
 <p id="status" role="status" hidden></p>
 </main>
 <script>
-// Remplacer ABCD par les mêmes quatre lettres que la propriété PIN chez Google.
-const ACCESS_CODE = "ABCD";
+// Le code doit correspondre à la propriété PIN chez Google.
+const ACCESS_CODE = "5828";
 const ENDPOINT = "https://script.google.com/macros/s/AKfycbxjqckxKBOs2fq5V86JPANqPANVZokuCE_NUpoV9vRvnQeH--j4ZLCNeJMro4tcDEc/exec";
 const el = id => document.getElementById(id);
 let code = "";
